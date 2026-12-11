@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e11d48">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Mi Wishlist</title>
+  <style>
+    :root { --main:#e11d48; --bg:#fff7f8; --card:#fff; --txt:#222; --gris:#777; }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--txt);
+           max-width: 640px; margin: 0 auto; padding: 12px; }
+    h1 { margin: 6px 0 12px; font-size: 1.5rem; }
+    .barra { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+    button, input, select, textarea { font: inherit; padding: 9px; border-radius: 8px;
+           border: 1px solid #ddd; }
+    button { background:#fff; cursor:pointer; }
+    button.activo, button.primario { background: var(--main); color:#fff; border-color: var(--main); }
+    form { display:grid; gap:8px; background:var(--card); padding:12px; border-radius:12px;
+           box-shadow:0 1px 4px #0001; margin-bottom:14px; }
+    .fila { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .item { display:flex; gap:10px; align-items:flex-start; background:var(--card);
+            padding:10px; border-radius:12px; margin-bottom:8px; box-shadow:0 1px 3px #0001; }
+    .item img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
+    .info { flex:1; min-width:0; }
+    .info b { word-break: break-word; }
+    .comprado .info { text-decoration: line-through; color: var(--gris); }
+    .meta { font-size:.85rem; color:var(--gris); }
+    .tag { display:inline-block; font-size:.75rem; padding:2px 7px; border-radius:99px;
+           background:#eee; margin-right:4px; }
+    .tag.hoy { background:#fecaca; } .tag.pronto { background:#fde68a; }
+    .tag.alta { background:#fecdd3; }
+    .total { font-weight:bold; margin:12px 0; }
+    .vacio { text-align:center; color:var(--gris); padding:20px; }
+    .secundarios { display:flex; gap:6px; flex-wrap:wrap; margin-top:16px; }
+    .secundarios button { font-size:.85rem; }
+  </style>
+</head>
+<body>
+  <h1>🎁 Mi Wishlist</h1>
+
+  <div class="barra" id="tabs">
+    <button data-f="todos" class="activo">Todos</button>
+    <button data-f="casa">🏠 Casa</button>
+    <button data-f="novia">💕 Novia 🔒</button>
+    <button data-f="yo">🙋 Yo</button>
+  </div>
+
+  <div class="barra">
+    <select id="orden">
+      <option value="fecha">Ordenar: fecha más próxima</option>
+      <option value="prioridad">Ordenar: prioridad</option>
+      <option value="reciente">Ordenar: más recientes</option>
+    </select>
+    <button id="btnBloquear">🔒 Bloquear</button>
+  </div>
+
+  <form id="form">
+    <input id="nombre" placeholder="¿Qué quieres comprar?" required maxlength="100">
+    <div class="fila">
+      <select id="categoria">
+        <option value="casa">🏠 Casa</option>
+        <option value="novia">💕 Regalo novia (secreto)</option>
+        <option value="yo">🙋 Para mí</option>
+      </select>
+      <select id="prioridad">
+        <option value="2">Prioridad media</option>
+        <option value="3">Prioridad alta</option>
+        <option value="1">Prioridad baja</option>
+      </select>
+    </div>
+    <div class="fila">
+      <input id="precio" type="number" min="0" step="0.01" placeholder="Precio (S/)">
+      <input id="fecha" type="date" title="Fecha límite / recordatorio">
+    </div>
+    <input id="link" type="url" placeholder="Enlace de la tienda (opcional)">
+    <textarea id="nota" rows="2" placeholder="Notas: talla, color, tienda..."></textarea>
+    <input id="foto" type="file" accept="image/*">
+    <button class="primario" type="submit">➕ Agregar</button>
+  </form>
+
+  <div id="lista"></div>
+  <div class="total" id="total"></div>
+
+  <div class="secundarios">
+    <button id="btnNotif">🔔 Activar avisos</button>
+    <button id="btnExport">⬇️ Exportar</button>
+    <button id="btnImport">⬆️ Importar</button>
+    <input id="fileImport" type="file" accept="application/json" hidden>
+  </div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CAT = { casa:'🏠 Casa', novia:'💕 Novia', yo:'🙋 Yo' };
+
+let items = JSON.parse(localStorage.getItem('items') || '[]');
+let pinHash = localStorage.getItem('pinHash');
+let desbloqueado = false;
+let filtro = 'todos';
+let swReg = null;
+
+const guardar = () => {
+  try { localStorage.setItem('items', JSON.stringify(items)); }
+  catch { alert('Almacenamiento lleno. Exporta tus datos o borra fotos.'); }
+};
+
+/* ---------- PIN para la lista secreta ---------- */
+async function sha(t) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
+  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
+}
+async function pedirPin() {
+  if (desbloqueado) return true;
+  if (!pinHash) {
+    const nuevo = prompt('Crea un PIN para proteger la lista secreta de regalos:');
+    if (!nuevo) return false;
+    pinHash = await sha(nuevo);
+    localStorage.setItem('pinHash', pinHash);
+    desbloqueado = true; return true;
+  }
+  const p = prompt('PIN de la lista secreta:');
+  if (p && await sha(p) === pinHash) { desbloqueado = true; return true; }
+  if (p !== null) alert('PIN incorrecto');
+  return false;
+}
+
+/* ---------- Fechas ---------- */
+function diasRestantes(f) {
+  const hoy = new Date(); hoy.setHours(0,0,0,0);
+  return Math.round((new Date(f + 'T00:00:00') - hoy) / 864e5);
+}
+function etiquetaFecha(f) {
+  const d = diasRestantes(f);
+  if (d < 0) return `<span class="tag hoy">Vencido</span>`;
+  if (d === 0) return `<span class="tag hoy">¡Hoy!</span>`;
+  if (d === 1) return `<span class="tag pronto">Mañana</span>`;
+  if (d <= 7) return `<span class="tag pronto">En ${d} días</span>`;
+  return `<span class="tag">📅 ${esc(f)}</span>`;
+}
+
+/* ---------- Render ---------- */
+function visibles() {
+  let l = items.filter(i => filtro === 'todos' ? true : i.categoria === filtro);
+  if (!desbloqueado) l = l.filter(i => i.categoria !== 'novia');
+  const o = $('#orden').value;
+  return l.sort((a, b) => {
+    if (a.comprado !== b.comprado) return a.comprado ? 1 : -1;
+    if (o === 'prioridad') return b.prioridad - a.prioridad;
+    if (o === 'reciente') return b.id - a.id;
+    return (a.fecha || '9999') < (b.fecha || '9999') ? -1 : 1;
+  });
+}
+
+function linkSeguro(u) {
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; }
+  catch { return ''; }
+}
+
+function render() {
+  document.querySelectorAll('#tabs button').forEach(b =>
+    b.classList.toggle('activo', b.dataset.f === filtro));
+  const l = visibles();
+  $('#lista').innerHTML = l.length ? l.map(i => {
+    const url = linkSeguro(i.link);
+    return `
+    <div class="item ${i.comprado ? 'comprado' : ''}" data-id="${i.id}">
+      <input type="checkbox" data-a="toggle" ${i.comprado ? 'checked' : ''}>
+      ${i.foto ? `<img src="${i.foto}" alt="">` : ''}
+      <div class="info">
+        <b>${esc(i.nombre)}</b><br>
+        <span class="tag">${CAT[i.categoria]}</span>
+        ${i.prioridad == 3 ? '<span class="tag alta">⭐ Alta</span>' : ''}
+        ${i.fecha ? etiquetaFecha(i.fecha) : ''}
+        ${i.precio ? `<span class="meta">S/ ${Number(i.precio).toFixed(2)}</span>` : ''}
+        ${i.nota ? `<div class="meta">${esc(i.nota)}</div>` : ''}
+        ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">🔗 Ver tienda</a>` : ''}
+      </div>
+      <button data-a="borrar" aria-label="Borrar">🗑️</button>
+    </div>`;
+  }).join('') : '<div class="vacio">Nada por aquí todavía ✨</div>';
+
+  const total = l.filter(i => !i.comprado).reduce((s, i) => s + (Number(i.precio) || 0), 0);
+  $('#total').textContent = `Pendiente: S/ ${total.toFixed(2)}`;
+  $('#btnBloquear').style.display = desbloqueado ? '' : 'none';
+}
+
+/* ---------- Eventos ---------- */
+$('#tabs').addEventListener('click', async e => {
+  const f = e.target.dataset.f; if (!f) return;
+  if (f === 'novia' && !(await pedirPin())) return;
+  filtro = f; render();
+});
+$('#orden').addEventListener('change', render);
+$('#btnBloquear').onclick = () => { desbloqueado = false; if (filtro === 'novia') filtro = 'todos'; render(); };
+
+$('#lista').addEventListener('click', e => {
+  const a = e.target.dataset.a; if (!a) return;
+  const id = Number(e.target.closest('.item').dataset.id);
+  if (a === 'toggle') { const it = items.find(i => i.id === id); it.comprado = !it.comprado; }
+  if (a === 'borrar') { if (!confirm('¿Borrar este item?')) return; items = items.filter(i => i.id !== id); }
+  guardar(); render();
+});
+
+function reducirImagen(file, max = 400) {
+  return new Promise(res => {
+    if (!file) return res('');
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      res(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => res('');
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  if ($('#categoria').value === 'novia' && !(await pedirPin())) return;
+  items.push({
+    id: Date.now(),
+    nombre: $('#nombre').value.trim(),
+    categoria: $('#categoria').value,
+    prioridad: Number($('#prioridad').value),
+    precio: $('#precio').value,
+    fecha: $('#fecha').value,
+    link: $('#link').value,
+    nota: $('#nota').value.trim(),
+    foto: await reducirImagen($('#foto').files[0]),
+    comprado: false,
+    avisado: ''
+  });
+  guardar(); e.target.reset(); render(); revisarRecordatorios();
+});
+
+/* ---------- Exportar / Importar ---------- */
+$('#btnExport').onclick = () => {
+  const blob = new Blob([JSON.stringify(items)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'wishlist-' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+};
+$('#btnImport').onclick = () => $('#fileImport').click();
+$('#fileImport').onchange = async e => {
+  try {
+    const data = JSON.parse(await e.target.files[0].text());
+    if (!Array.isArray(data)) throw 0;
+    const ids = new Set(items.map(i => i.id));
+    items.push(...data.filter(i => i && i.id && !ids.has(i.id)));
+    guardar(); render();
+  } catch { alert('Archivo no válido'); }
+  e.target.value = '';
+};
+
+/* ---------- Notificaciones ---------- */
+$('#btnNotif').onclick = async () => {
+  if (!('Notification' in window)) return alert('Tu navegador no soporta notificaciones.');
+  const p = await Notification.requestPermission();
+  if (p === 'granted') { alert('¡Avisos activados! 🔔'); revisarRecordatorios(); }
+};
+
+async function avisar(titulo, cuerpo) {
+  if (Notification.permission !== 'granted') return;
+  if (swReg) swReg.showNotification(titulo, { body: cuerpo, icon: './icon-192.png', badge: './icon-192.png' });
+  else new Notification(titulo, { body: cuerpo });
+}
+
+function revisarRecordatorios() {
+  const hoy = new Date().toISOString().slice(0,10);
+  let cambio = false;
+  items.forEach(i => {
+    if (i.comprado || !i.fecha || i.avisado === hoy) return;
+    const d = diasRestantes(i.fecha);
+    if (d < 0 || d > 1) return;
+    const cuando = d === 0 ? 'es HOY' : 'es MAÑANA';
+    // Los regalos secretos no muestran el nombre en la notificación
+    const txt = i.categoria === 'novia'
+      ? `🎁 Tienes un recordatorio de regalo (${cuando})`
+      : `${i.nombre} ${cuando}`;
+    avisar('Wishlist 🎁', txt);
+    i.avisado = hoy; cambio = true;
+  });
+  if (cambio) guardar();
+}
+
+/* ---------- Service Worker ---------- */
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; revisarRecordatorios(); });
+}
+setInterval(revisarRecordatorios, 60 * 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { render(); revisarRecordatorios(); } });
+
+render();
+</script>
+</body>
+</html>
+
