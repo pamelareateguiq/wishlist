@@ -14,9 +14,8 @@
     body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--txt);
            max-width: 640px; margin: 0 auto; padding: 12px; }
     h1 { margin: 6px 0 12px; font-size: 1.5rem; }
-    .barra { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
-    button, input, select, textarea { font: inherit; padding: 9px; border-radius: 8px;
-           border: 1px solid #ddd; }
+    .barra { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; align-items:center; }
+    button, input, select, textarea { font: inherit; padding: 9px; border-radius: 8px; border: 1px solid #ddd; }
     button { background:#fff; cursor:pointer; }
     button.activo, button.primario { background: var(--main); color:#fff; border-color: var(--main); }
     form { display:grid; gap:8px; background:var(--card); padding:12px; border-radius:12px;
@@ -29,10 +28,8 @@
     .info b { word-break: break-word; }
     .comprado .info { text-decoration: line-through; color: var(--gris); }
     .meta { font-size:.85rem; color:var(--gris); }
-    .tag { display:inline-block; font-size:.75rem; padding:2px 7px; border-radius:99px;
-           background:#eee; margin-right:4px; }
-    .tag.hoy { background:#fecaca; } .tag.pronto { background:#fde68a; }
-    .tag.alta { background:#fecdd3; }
+    .tag { display:inline-block; font-size:.75rem; padding:2px 7px; border-radius:99px; background:#eee; margin-right:4px; }
+    .tag.hoy { background:#fecaca; } .tag.pronto { background:#fde68a; } .tag.alta { background:#fecdd3; }
     .total { font-weight:bold; margin:12px 0; }
     .vacio { text-align:center; color:var(--gris); padding:20px; }
     .secundarios { display:flex; gap:6px; flex-wrap:wrap; margin-top:16px; }
@@ -45,7 +42,7 @@
   <div class="barra" id="tabs">
     <button data-f="todos" class="activo">Todos</button>
     <button data-f="casa">🏠 Casa</button>
-    <button data-f="novia">💕 Novia 🔒</button>
+    <button data-f="novia">💕 Novia</button>
     <button data-f="yo">🙋 Yo</button>
   </div>
 
@@ -55,7 +52,6 @@
       <option value="prioridad">Ordenar: prioridad</option>
       <option value="reciente">Ordenar: más recientes</option>
     </select>
-    <button id="btnBloquear">🔒 Bloquear</button>
   </div>
 
   <form id="form">
@@ -63,7 +59,7 @@
     <div class="fila">
       <select id="categoria">
         <option value="casa">🏠 Casa</option>
-        <option value="novia">💕 Regalo novia (secreto)</option>
+        <option value="novia">💕 Regalo novia</option>
         <option value="yo">🙋 Para mí</option>
       </select>
       <select id="prioridad">
@@ -99,8 +95,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g,
 const CAT = { casa:'🏠 Casa', novia:'💕 Novia', yo:'🙋 Yo' };
 
 let items = JSON.parse(localStorage.getItem('items') || '[]');
-let pinHash = localStorage.getItem('pinHash');
-let desbloqueado = false;
 let filtro = 'todos';
 let swReg = null;
 
@@ -109,27 +103,6 @@ const guardar = () => {
   catch { alert('Almacenamiento lleno. Exporta tus datos o borra fotos.'); }
 };
 
-/* ---------- PIN para la lista secreta ---------- */
-async function sha(t) {
-  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2,'0')).join('');
-}
-async function pedirPin() {
-  if (desbloqueado) return true;
-  if (!pinHash) {
-    const nuevo = prompt('Crea un PIN para proteger la lista secreta de regalos:');
-    if (!nuevo) return false;
-    pinHash = await sha(nuevo);
-    localStorage.setItem('pinHash', pinHash);
-    desbloqueado = true; return true;
-  }
-  const p = prompt('PIN de la lista secreta:');
-  if (p && await sha(p) === pinHash) { desbloqueado = true; return true; }
-  if (p !== null) alert('PIN incorrecto');
-  return false;
-}
-
-/* ---------- Fechas ---------- */
 function diasRestantes(f) {
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   return Math.round((new Date(f + 'T00:00:00') - hoy) / 864e5);
@@ -142,23 +115,19 @@ function etiquetaFecha(f) {
   if (d <= 7) return `<span class="tag pronto">En ${d} días</span>`;
   return `<span class="tag">📅 ${esc(f)}</span>`;
 }
+function linkSeguro(u) {
+  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
+}
 
-/* ---------- Render ---------- */
 function visibles() {
-  let l = items.filter(i => filtro === 'todos' ? true : i.categoria === filtro);
-  if (!desbloqueado) l = l.filter(i => i.categoria !== 'novia');
+  const l = items.filter(i => filtro === 'todos' || i.categoria === filtro);
   const o = $('#orden').value;
   return l.sort((a, b) => {
-    if (a.comprado !== b.comprado) return a.comprado ? 1 : -1;
-    if (o === 'prioridad') return b.prioridad - a.prioridad;
+    if (!!a.comprado !== !!b.comprado) return a.comprado ? 1 : -1;
+    if (o === 'prioridad') return (b.prioridad || 2) - (a.prioridad || 2);
     if (o === 'reciente') return b.id - a.id;
     return (a.fecha || '9999') < (b.fecha || '9999') ? -1 : 1;
   });
-}
-
-function linkSeguro(u) {
-  try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; }
-  catch { return ''; }
 }
 
 function render() {
@@ -170,10 +139,10 @@ function render() {
     return `
     <div class="item ${i.comprado ? 'comprado' : ''}" data-id="${i.id}">
       <input type="checkbox" data-a="toggle" ${i.comprado ? 'checked' : ''}>
-      ${i.foto ? `<img src="${i.foto}" alt="">` : ''}
+      ${i.foto ? `<img src="${esc(i.foto)}" alt="">` : ''}
       <div class="info">
         <b>${esc(i.nombre)}</b><br>
-        <span class="tag">${CAT[i.categoria]}</span>
+        <span class="tag">${CAT[i.categoria] || ''}</span>
         ${i.prioridad == 3 ? '<span class="tag alta">⭐ Alta</span>' : ''}
         ${i.fecha ? etiquetaFecha(i.fecha) : ''}
         ${i.precio ? `<span class="meta">S/ ${Number(i.precio).toFixed(2)}</span>` : ''}
@@ -186,17 +155,13 @@ function render() {
 
   const total = l.filter(i => !i.comprado).reduce((s, i) => s + (Number(i.precio) || 0), 0);
   $('#total').textContent = `Pendiente: S/ ${total.toFixed(2)}`;
-  $('#btnBloquear').style.display = desbloqueado ? '' : 'none';
 }
 
-/* ---------- Eventos ---------- */
-$('#tabs').addEventListener('click', async e => {
+$('#tabs').addEventListener('click', e => {
   const f = e.target.dataset.f; if (!f) return;
-  if (f === 'novia' && !(await pedirPin())) return;
   filtro = f; render();
 });
 $('#orden').addEventListener('change', render);
-$('#btnBloquear').onclick = () => { desbloqueado = false; if (filtro === 'novia') filtro = 'todos'; render(); };
 
 $('#lista').addEventListener('click', e => {
   const a = e.target.dataset.a; if (!a) return;
@@ -225,7 +190,6 @@ function reducirImagen(file, max = 400) {
 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
-  if ($('#categoria').value === 'novia' && !(await pedirPin())) return;
   items.push({
     id: Date.now(),
     nombre: $('#nombre').value.trim(),
@@ -242,7 +206,7 @@ $('#form').addEventListener('submit', async e => {
   guardar(); e.target.reset(); render(); revisarRecordatorios();
 });
 
-/* ---------- Exportar / Importar ---------- */
+/* Exportar / Importar */
 $('#btnExport').onclick = () => {
   const blob = new Blob([JSON.stringify(items)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -256,44 +220,40 @@ $('#fileImport').onchange = async e => {
     const data = JSON.parse(await e.target.files[0].text());
     if (!Array.isArray(data)) throw 0;
     const ids = new Set(items.map(i => i.id));
-    items.push(...data.filter(i => i && i.id && !ids.has(i.id)));
+    items.push(...data.filter(i => i && i.id && i.nombre && !ids.has(i.id)));
     guardar(); render();
   } catch { alert('Archivo no válido'); }
   e.target.value = '';
 };
 
-/* ---------- Notificaciones ---------- */
+/* Avisos */
 $('#btnNotif').onclick = async () => {
   if (!('Notification' in window)) return alert('Tu navegador no soporta notificaciones.');
   const p = await Notification.requestPermission();
   if (p === 'granted') { alert('¡Avisos activados! 🔔'); revisarRecordatorios(); }
 };
 
-async function avisar(titulo, cuerpo) {
+function avisar(titulo, cuerpo) {
   if (Notification.permission !== 'granted') return;
   if (swReg) swReg.showNotification(titulo, { body: cuerpo, icon: './icon-192.png', badge: './icon-192.png' });
   else new Notification(titulo, { body: cuerpo });
 }
 
 function revisarRecordatorios() {
+  if (!('Notification' in window)) return;
   const hoy = new Date().toISOString().slice(0,10);
   let cambio = false;
   items.forEach(i => {
     if (i.comprado || !i.fecha || i.avisado === hoy) return;
     const d = diasRestantes(i.fecha);
     if (d < 0 || d > 1) return;
-    const cuando = d === 0 ? 'es HOY' : 'es MAÑANA';
-    // Los regalos secretos no muestran el nombre en la notificación
-    const txt = i.categoria === 'novia'
-      ? `🎁 Tienes un recordatorio de regalo (${cuando})`
-      : `${i.nombre} ${cuando}`;
-    avisar('Wishlist 🎁', txt);
+    avisar('Wishlist 🎁', `${i.nombre} ${d === 0 ? 'es HOY' : 'es MAÑANA'}`);
     i.avisado = hoy; cambio = true;
   });
   if (cambio) guardar();
 }
 
-/* ---------- Service Worker ---------- */
+/* Service Worker */
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; revisarRecordatorios(); });
 }
@@ -304,4 +264,3 @@ render();
 </script>
 </body>
 </html>
-
