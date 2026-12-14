@@ -1,4 +1,4 @@
-const CACHE = 'wishlist-v1';
+const CACHE = 'wishlist-v3';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -14,11 +14,16 @@ self.addEventListener('activate', e => {
   self.clients.claim();
 });
 
-// Primero caché, y si no está, red (funciona sin internet)
+// Red primero (recibes actualizaciones), caché de respaldo (offline)
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(
-    caches.match(e.request).then(r => r || fetch(e.request).catch(() => caches.match('./index.html')))
+    fetch(req).then(res => {
+      const copia = res.clone();
+      caches.open(CACHE).then(c => c.put(req, copia));
+      return res;
+    }).catch(() => caches.match(req).then(r => r || caches.match('./index.html')))
   );
 });
 
