@@ -399,54 +399,79 @@ function parseCSV(t) {
   if (c || f.length) { f.push(c); filas.push(f); }
   return filas.filter(r => r.some(x => x.trim()));
 }
+
 const col = (head, ...nombres) =>
   head.findIndex(h => nombres.some(n => h.toLowerCase().includes(n)));
+
 function categoriaDe(txt) {
   const t = (txt || '').toLowerCase();
-  if (/novia|regalo|pareja|ella/.test(t)) return 'novia';
+  if (/novia|pareja|ella/.test(t)) return 'novia';
   if (/casa|hogar|cocina|s[uú]per/.test(t)) return 'casa';
   return 'yo';
 }
+
+// "799,00 PEN" -> "799.00" | "1.299,00 PEN" -> "1299.00"
+function precioNum(txt) {
+  let s = String(txt || '').replace(/[^\d.,]/g, '');
+  if (!s) return '';
+  if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.');
+  return s;
+}
+
 function fechaISO(txt) {
   if (!txt) return '';
   const d = new Date(txt);
   return isNaN(d) ? '' : d.toISOString().slice(0, 10);
 }
+
 $('#btnCsv').onclick = () => $('#fileCsv').click();
 $('#fileCsv').onchange = async e => {
   try {
-    const filas = parseCSV(await e.target.files[0].text());
+    const archivo = e.target.files[0];
+    const esCompras = archivo.name.toLowerCase().includes('compras');
+    const filas = parseCSV(await archivo.text());
     const head = filas.shift();
-    const iN = col(head, 'name', 'nombre', 'título', 'titulo', 'producto');
-    const iC = col(head, 'categor', 'tipo', 'tag', 'etiqueta', 'lista');
-    const iP = col(head, 'precio', 'price', 'costo', 'cost');
-    const iL = col(head, 'link', 'url', 'enlace');
-    const iF = col(head, 'fecha', 'date');
+
+    const iN  = col(head, 'deseo', 'nombre', 'name', 'título', 'titulo', 'producto', 'compra', 'item');
+    const iC  = col(head, 'categor', 'tipo', 'tag', 'etiqueta');
+    const iP  = col(head, 'precio', 'price', 'costo', 'cost');
+    const iL  = col(head, 'enlace', 'link', 'url');
+    const iF  = col(head, 'fecha', 'date');
     const iNo = col(head, 'nota', 'note', 'descrip');
-    const iE = col(head, 'estado', 'status', 'comprado', 'done');
+    const iE  = col(head, 'tengo', 'estado', 'status', 'comprado', 'done');
     if (iN < 0) throw new Error('No encontré la columna del nombre');
     const get = (r, i) => (i >= 0 ? (r[i] || '') : '');
 
-    let n = 0; const base = Date.now();
+    const existentes = new Set(items.map(i => i.nombre.toLowerCase()));
+    let n = 0, repetidos = 0; const base = Date.now();
+
     filas.forEach((r, k) => {
       const nombre = get(r, iN).trim();
       if (!nombre) return;
+      if (existentes.has(nombre.toLowerCase())) { repetidos++; return; }
+
+      const catTxt = get(r, iC).trim();
+      const nota = [esCompras ? '' : catTxt, get(r, iNo).trim()].filter(Boolean).join(' · ');
+
       items.push({
         id: base + k,
         nombre,
-        categoria: categoriaDe(get(r, iC)),
+        categoria: esCompras ? 'casa' : categoriaDe(catTxt),
         prioridad: 2,
-        precio: get(r, iP).replace(/[^\d.]/g, ''),
+        precio: precioNum(get(r, iP)),
         fecha: fechaISO(get(r, iF)),
         link: get(r, iL).trim(),
-        nota: get(r, iNo).trim(),
+        nota,
         foto: '',
-        comprado: /comprad|done|yes|s[ií]|listo|true/i.test(get(r, iE)),
+        comprado: /^(yes|s[ií]|true|listo|comprado|done|x)$/i.test(get(r, iE).trim()),
         avisado: ''
-      }); n++;
+      });
+      existentes.add(nombre.toLowerCase());
+      n++;
     });
+
     guardar(); render();
-    alert(`Se importaron ${n} items. Revisa las categorías.`);
+    alert(`Importados: ${n}` + (repetidos ? `\nOmitidos por repetidos: ${repetidos}` : ''));
   } catch (err) { alert('No se pudo importar: ' + err.message); }
   e.target.value = '';
 };
