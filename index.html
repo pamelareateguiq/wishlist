@@ -91,6 +91,7 @@
     .tag.hoy { background:#ff6b6b; color:#fff; }
     .tag.pronto { background:var(--amarillo); }
     .tag.alta { background:var(--negro); color:var(--amarillo); }
+    .botones { display:flex; flex-direction:column; gap:8px; flex:none; }
     .borrar {
       background:#fff; border:2px solid var(--negro); border-radius:12px; width:36px; height:36px;
       cursor:pointer; font-size:1rem; flex:none; box-shadow:2px 2px 0 var(--negro);
@@ -198,7 +199,8 @@
 
   <dialog id="dlg">
     <form id="form" method="dialog">
-      <h2>Nuevo item <button type="button" id="btnCerrar" aria-label="Cerrar">✕</button></h2>
+      <h2><span id="tituloForm">Nuevo item</span> <button type="button" id="btnCerrar" aria-label="Cerrar">✕</button></h2>
+      <input type="hidden" id="editId">
       <input id="nombre" placeholder="¿Qué quieres comprar?" required maxlength="100">
       <div class="fila">
         <select id="categoria">
@@ -293,7 +295,10 @@ function render() {
         ${i.nota ? `<div class="meta">${esc(i.nota)}</div>` : ''}
         ${url ? `<div class="meta"><a href="${esc(url)}" target="_blank" rel="noopener">🔗 Ver tienda</a></div>` : ''}
       </div>
-      <button class="borrar" data-a="borrar" aria-label="Borrar">🗑️</button>
+      <div class="botones">
+        <button class="borrar" data-a="editar" aria-label="Editar">✏️</button>
+        <button class="borrar" data-a="borrar" aria-label="Borrar">🗑️</button>
+      </div>
     </div>`;
   }).join('') : '<div class="vacio"><span>🫐</span>Nada por aquí todavía.<br>Toca + para agregar algo.</div>';
 
@@ -308,16 +313,36 @@ $('#tabs').addEventListener('click', e => {
 });
 $('#orden').addEventListener('change', render);
 
+const dlg = $('#dlg');
+
 $('#lista').addEventListener('click', e => {
   const a = e.target.dataset.a; if (!a) return;
   const id = Number(e.target.closest('.item').dataset.id);
   if (a === 'toggle') { const it = items.find(i => i.id === id); it.comprado = !it.comprado; }
   if (a === 'borrar') { if (!confirm('¿Borrar este item?')) return; items = items.filter(i => i.id !== id); }
+  if (a === 'editar') { abrirEdicion(id); return; }
   guardar(); render();
 });
 
-const dlg = $('#dlg');
+function abrirEdicion(id) {
+  const it = items.find(i => i.id === id); if (!it) return;
+  $('#tituloForm').textContent = 'Editar item';
+  $('#editId').value = id;
+  $('#nombre').value = it.nombre;
+  $('#categoria').value = it.categoria;
+  $('#prioridad').value = it.prioridad || 2;
+  $('#precio').value = it.precio || '';
+  $('#fecha').value = it.fecha || '';
+  $('#link').value = it.link || '';
+  $('#nota').value = it.nota || '';
+  $('#foto').value = '';
+  dlg.showModal();
+}
+
 $('#btnNuevo').onclick = () => {
+  $('#form').reset();
+  $('#editId').value = '';
+  $('#tituloForm').textContent = 'Nuevo item';
   if (filtro !== 'todos') $('#categoria').value = filtro;
   dlg.showModal(); $('#nombre').focus();
 };
@@ -343,20 +368,26 @@ function reducirImagen(file, max = 400) {
 
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
-  items.push({
-    id: Date.now(),
+  const idEdit = Number($('#editId').value);
+  const nuevaFoto = await reducirImagen($('#foto').files[0]);
+  const datos = {
     nombre: $('#nombre').value.trim(),
     categoria: $('#categoria').value,
     prioridad: Number($('#prioridad').value),
     precio: $('#precio').value,
     fecha: $('#fecha').value,
     link: $('#link').value,
-    nota: $('#nota').value.trim(),
-    foto: await reducirImagen($('#foto').files[0]),
-    comprado: false,
-    avisado: ''
-  });
-  guardar(); e.target.reset(); dlg.close(); render(); revisarRecordatorios();
+    nota: $('#nota').value.trim()
+  };
+  if (idEdit) {
+    const it = items.find(i => i.id === idEdit);
+    Object.assign(it, datos);
+    if (nuevaFoto) it.foto = nuevaFoto; // si no eliges foto, conserva la anterior
+    it.avisado = '';
+  } else {
+    items.push({ id: Date.now(), ...datos, foto: nuevaFoto, comprado: false, avisado: '' });
+  }
+  guardar(); e.target.reset(); $('#editId').value = ''; dlg.close(); render(); revisarRecordatorios();
 });
 
 /* ---------- Exportar / Importar JSON ---------- */
@@ -400,7 +431,6 @@ function parseCSV(t, sep) {
   return filas.filter(r => r.some(x => x.trim()));
 }
 
-// Detecta si el CSV usa coma o punto y coma mirando la primera línea
 function detectarSeparador(t) {
   const l = t.replace(/^\uFEFF/, '').split(/\r?\n/)[0] || '';
   const sinComillas = l.replace(/"[^"]*"/g, '');
@@ -417,7 +447,6 @@ function categoriaDe(txt) {
   return 'yo';
 }
 
-// "799,00 PEN" -> "799.00" | "1.299,00 PEN" -> "1299.00"
 function precioNum(txt) {
   let s = String(txt || '').replace(/[^\d.,]/g, '');
   if (!s) return '';
@@ -443,7 +472,7 @@ $('#fileCsv').onchange = async e => {
     head = filas.shift() || [];
 
     let iN = col(head, 'deseo', 'nombre', 'name', 'título', 'titulo', 'producto', 'compra', 'item');
-    if (iN < 0) iN = 0; // si no la reconoce, usa la primera columna (el título en Notion)
+    if (iN < 0) iN = 0;
     const iC  = col(head, 'categor', 'tipo', 'tag', 'etiqueta');
     const iP  = col(head, 'precio', 'price', 'costo', 'cost');
     const iL  = col(head, 'enlace', 'link', 'url');
