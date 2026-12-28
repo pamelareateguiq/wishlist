@@ -380,7 +380,7 @@ $('#fileImport').onchange = async e => {
 };
 
 /* ---------- Importar CSV de Notion ---------- */
-function parseCSV(t) {
+function parseCSV(t, sep) {
   const filas = []; let f = [], c = '', q = false;
   t = t.replace(/^\uFEFF/, '');
   for (let i = 0; i < t.length; i++) {
@@ -390,7 +390,7 @@ function parseCSV(t) {
       else if (ch === '"') q = false;
       else c += ch;
     } else if (ch === '"') q = true;
-    else if (ch === ',') { f.push(c); c = ''; }
+    else if (ch === sep) { f.push(c); c = ''; }
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && t[i + 1] === '\n') i++;
       f.push(c); c = ''; filas.push(f); f = [];
@@ -398,6 +398,13 @@ function parseCSV(t) {
   }
   if (c || f.length) { f.push(c); filas.push(f); }
   return filas.filter(r => r.some(x => x.trim()));
+}
+
+// Detecta si el CSV usa coma o punto y coma mirando la primera línea
+function detectarSeparador(t) {
+  const l = t.replace(/^\uFEFF/, '').split(/\r?\n/)[0] || '';
+  const sinComillas = l.replace(/"[^"]*"/g, '');
+  return (sinComillas.match(/;/g) || []).length > (sinComillas.match(/,/g) || []).length ? ';' : ',';
 }
 
 const col = (head, ...nombres) =>
@@ -426,20 +433,23 @@ function fechaISO(txt) {
 
 $('#btnCsv').onclick = () => $('#fileCsv').click();
 $('#fileCsv').onchange = async e => {
+  let head = [];
   try {
     const archivo = e.target.files[0];
+    if (!archivo) return;
     const esCompras = archivo.name.toLowerCase().includes('compras');
-    const filas = parseCSV(await archivo.text());
-    const head = filas.shift();
+    const texto = await archivo.text();
+    const filas = parseCSV(texto, detectarSeparador(texto));
+    head = filas.shift() || [];
 
-    const iN  = col(head, 'deseo', 'nombre', 'name', 'título', 'titulo', 'producto', 'compra', 'item');
+    let iN = col(head, 'deseo', 'nombre', 'name', 'título', 'titulo', 'producto', 'compra', 'item');
+    if (iN < 0) iN = 0; // si no la reconoce, usa la primera columna (el título en Notion)
     const iC  = col(head, 'categor', 'tipo', 'tag', 'etiqueta');
     const iP  = col(head, 'precio', 'price', 'costo', 'cost');
     const iL  = col(head, 'enlace', 'link', 'url');
     const iF  = col(head, 'fecha', 'date');
     const iNo = col(head, 'nota', 'note', 'descrip');
     const iE  = col(head, 'tengo', 'estado', 'status', 'comprado', 'done');
-    if (iN < 0) throw new Error('No encontré la columna del nombre');
     const get = (r, i) => (i >= 0 ? (r[i] || '') : '');
 
     const existentes = new Set(items.map(i => i.nombre.toLowerCase()));
@@ -471,8 +481,13 @@ $('#fileCsv').onchange = async e => {
     });
 
     guardar(); render();
-    alert(`Importados: ${n}` + (repetidos ? `\nOmitidos por repetidos: ${repetidos}` : ''));
-  } catch (err) { alert('No se pudo importar: ' + err.message); }
+    let msg = `Importados: ${n}`;
+    if (repetidos) msg += `\nOmitidos por repetidos: ${repetidos}`;
+    if (n === 0) msg += `\n\nColumnas leídas:\n${head.join(' | ')}`;
+    alert(msg);
+  } catch (err) {
+    alert('No se pudo importar: ' + err.message + (head.length ? `\n\nColumnas leídas:\n${head.join(' | ')}` : ''));
+  }
   e.target.value = '';
 };
 
