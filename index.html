@@ -3,90 +3,259 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e11d48">
+  <meta name="theme-color" content="#2f4fe6">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Mi Wishlist</title>
   <style>
-    :root { --main:#e11d48; --bg:#fff7f8; --card:#fff; --txt:#222; --gris:#777; }
-    * { box-sizing: border-box; }
-    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--txt);
-           max-width: 640px; margin: 0 auto; padding: 12px; }
-    h1 { margin: 6px 0 12px; font-size: 1.5rem; }
-    .barra { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; align-items:center; }
-    button, input, select, textarea { font: inherit; padding: 9px; border-radius: 8px; border: 1px solid #ddd; }
-    button { background:#fff; cursor:pointer; }
-    button.activo, button.primario { background: var(--main); color:#fff; border-color: var(--main); }
-    form { display:grid; gap:8px; background:var(--card); padding:12px; border-radius:12px;
-           box-shadow:0 1px 4px #0001; margin-bottom:14px; }
-    .fila { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-    .item { display:flex; gap:10px; align-items:flex-start; background:var(--card);
-            padding:10px; border-radius:12px; margin-bottom:8px; box-shadow:0 1px 3px #0001; }
-    .item img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
+    :root {
+      --azul:#2f4fe6; --azul-claro:#c9d6ff; --negro:#111; --blanco:#fff;
+      --amarillo:#ffe14d; --rosa:#ffb8d4; --crema:#fffaf0; --gris:#5b6075;
+      --c-casa:#b9ccff; --c-novia:#ffb8d4; --c-yo:#ffe14d;
+      --borde:2.5px solid var(--negro);
+      --sombra:4px 4px 0 var(--negro);
+    }
+    * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+    body {
+      margin:0; background:var(--azul); color:var(--negro);
+      font-family:"Arial Rounded MT Bold","SF Pro Rounded",ui-rounded,system-ui,-apple-system,"Segoe UI",sans-serif;
+      font-weight:600; padding-bottom:120px;
+      background-image:radial-gradient(rgba(255,255,255,.14) 1.5px, transparent 1.5px);
+      background-size:22px 22px;
+    }
+    .wrap { max-width:640px; margin:0 auto; padding:0 16px; }
+
+    /* ===== CABECERA ===== */
+    header { padding:calc(env(safe-area-inset-top) + 20px) 0 8px; position:relative; }
+    .kicker { color:#fff; font-size:.75rem; letter-spacing:3px; text-transform:uppercase; opacity:.9; }
+    h1 {
+      margin:4px 0 0; font-size:2.6rem; line-height:1; color:#fff; font-weight:900;
+      -webkit-text-stroke:2px var(--negro); paint-order:stroke fill;
+      text-shadow:4px 4px 0 var(--negro); letter-spacing:-1px;
+    }
+    .sticker {
+      display:inline-block; margin-top:14px; background:var(--amarillo); border:var(--borde);
+      box-shadow:3px 3px 0 var(--negro); border-radius:99px; padding:6px 14px;
+      font-size:.9rem; transform:rotate(-3deg);
+    }
+    .mascota { position:absolute; right:0; top:calc(env(safe-area-inset-top) + 10px); width:96px; transform:rotate(6deg); }
+
+    /* ===== RESUMEN ===== */
+    .resumen { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px; }
+    .stat {
+      background:var(--crema); border:var(--borde); border-radius:22px;
+      box-shadow:var(--sombra); padding:12px 16px;
+    }
+    .stat:nth-child(2) { background:var(--rosa); }
+    .stat small { font-size:.72rem; text-transform:uppercase; letter-spacing:1px; }
+    .stat b { display:block; font-size:1.65rem; font-weight:900; margin-top:2px; }
+
+    /* ===== CHIPS ===== */
+    .chips { display:flex; gap:10px; overflow-x:auto; padding:22px 4px 10px; scrollbar-width:none; }
+    .chips::-webkit-scrollbar { display:none; }
+    .chip {
+      flex:none; font:inherit; font-weight:800; font-size:.92rem; cursor:pointer;
+      background:var(--blanco); color:var(--negro); border:var(--borde); border-radius:99px;
+      padding:8px 16px; box-shadow:3px 3px 0 var(--negro); transition:transform .1s, box-shadow .1s;
+    }
+    .chip:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--negro); }
+    .chip.activo { background:var(--negro); color:var(--amarillo); }
+
+    .orden { display:flex; justify-content:flex-end; margin:4px 0 12px; }
+    .orden select {
+      font:inherit; font-weight:800; font-size:.85rem; color:var(--negro);
+      background:var(--blanco); border:var(--borde); border-radius:99px; padding:6px 12px;
+      box-shadow:3px 3px 0 var(--negro);
+    }
+
+    /* ===== TARJETAS ===== */
+    .item {
+      display:flex; gap:12px; align-items:flex-start;
+      background:var(--crema); border:var(--borde); border-radius:24px;
+      box-shadow:var(--sombra); padding:14px; margin-bottom:16px; position:relative;
+    }
+    .item:nth-child(odd)  { transform:rotate(-.4deg); }
+    .item:nth-child(even) { transform:rotate(.4deg); }
+    .item[data-cat="casa"]  { --col:var(--c-casa); }
+    .item[data-cat="novia"] { --col:var(--c-novia); }
+    .item[data-cat="yo"]    { --col:var(--c-yo); }
+
+    .item input[type=checkbox] {
+      appearance:none; -webkit-appearance:none; flex:none; cursor:pointer; position:relative;
+      width:28px; height:28px; border-radius:10px; border:var(--borde); background:#fff; margin-top:2px;
+    }
+    .item input[type=checkbox]:checked { background:var(--azul); }
+    .item input[type=checkbox]:checked::after {
+      content:"✓"; position:absolute; inset:0; display:grid; place-items:center;
+      color:#fff; font-size:18px; font-weight:900;
+    }
+    .item img { width:64px; height:64px; object-fit:cover; border-radius:16px; border:var(--borde); flex:none; }
     .info { flex:1; min-width:0; }
-    .info b { word-break: break-word; }
-    .comprado .info { text-decoration: line-through; color: var(--gris); }
-    .meta { font-size:.85rem; color:var(--gris); }
-    .tag { display:inline-block; font-size:.75rem; padding:2px 7px; border-radius:99px; background:#eee; margin-right:4px; }
-    .tag.hoy { background:#fecaca; } .tag.pronto { background:#fde68a; } .tag.alta { background:#fecdd3; }
-    .total { font-weight:bold; margin:12px 0; }
-    .vacio { text-align:center; color:var(--gris); padding:20px; }
-    .secundarios { display:flex; gap:6px; flex-wrap:wrap; margin-top:16px; }
-    .secundarios button { font-size:.85rem; }
+    .nombre { font-weight:900; font-size:1.08rem; word-break:break-word; }
+    .linea { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; align-items:center; }
+    .comprado { opacity:.55; }
+    .comprado .nombre { text-decoration:line-through; text-decoration-thickness:3px; }
+    .meta { font-size:.85rem; color:var(--gris); margin-top:6px; font-weight:600; }
+    .info a { color:var(--azul); font-weight:800; font-size:.88rem; }
+    .precio { font-weight:900; font-size:1rem; }
+
+    .tag {
+      font-size:.72rem; font-weight:800; padding:3px 10px; border:2px solid var(--negro);
+      border-radius:99px; background:#fff;
+    }
+    .tag.cat { background:var(--col); }
+    .tag.hoy { background:#ff6b6b; color:#fff; }
+    .tag.pronto { background:var(--amarillo); }
+    .tag.alta { background:var(--negro); color:var(--amarillo); }
+
+    .borrar {
+      background:#fff; border:2px solid var(--negro); border-radius:12px; width:36px; height:36px;
+      cursor:pointer; font-size:1rem; flex:none; box-shadow:2px 2px 0 var(--negro);
+    }
+    .borrar:active { transform:translate(2px,2px); box-shadow:none; }
+
+    .vacio {
+      text-align:center; background:var(--crema); border:var(--borde); border-radius:24px;
+      box-shadow:var(--sombra); padding:36px 20px; font-weight:800;
+    }
+    .vacio span { font-size:3rem; display:block; margin-bottom:6px; }
+
+    /* ===== FAB ===== */
+    .fab {
+      position:fixed; right:20px; bottom:calc(env(safe-area-inset-bottom) + 20px); z-index:5;
+      width:68px; height:68px; border-radius:50%; background:var(--amarillo);
+      border:3px solid var(--negro); box-shadow:5px 5px 0 var(--negro);
+      font-size:2.2rem; font-weight:900; line-height:1; cursor:pointer; color:var(--negro);
+    }
+    .fab:active { transform:translate(5px,5px); box-shadow:none; }
+
+    /* ===== HOJA ===== */
+    dialog {
+      margin:auto auto 0; width:100%; max-width:640px; padding:0; max-height:92vh;
+      background:var(--crema); color:var(--negro);
+      border:3px solid var(--negro); border-bottom:none; border-radius:30px 30px 0 0;
+    }
+    dialog::backdrop { background:rgba(10,20,90,.6); }
+    dialog[open] { animation:sube .22s ease-out; }
+    @keyframes sube { from { transform:translateY(40px); opacity:0; } }
+
+    form { display:grid; gap:10px; padding:20px 18px calc(env(safe-area-inset-bottom) + 20px); }
+    form h2 { margin:0 0 4px; font-size:1.4rem; font-weight:900; display:flex; justify-content:space-between; align-items:center; }
+    form h2 button {
+      background:#fff; border:2px solid var(--negro); border-radius:50%; width:36px; height:36px;
+      font-size:1rem; cursor:pointer; box-shadow:2px 2px 0 var(--negro);
+    }
+    .fila { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    input, textarea, form select {
+      font:inherit; font-weight:600; color:var(--negro); background:#fff; width:100%;
+      border:var(--borde); border-radius:16px; padding:12px;
+    }
+    input:focus, textarea:focus, form select:focus { outline:none; box-shadow:4px 4px 0 var(--azul); }
+    .primario {
+      font:inherit; font-weight:900; font-size:1.05rem; padding:14px; cursor:pointer;
+      background:var(--azul); color:#fff; border:var(--borde); border-radius:18px; box-shadow:var(--sombra);
+    }
+    .primario:active { transform:translate(4px,4px); box-shadow:none; }
+
+    /* ===== AJUSTES ===== */
+    .ajustes {
+      margin-top:26px; background:var(--crema); border:var(--borde); border-radius:24px;
+      box-shadow:var(--sombra); padding:16px;
+    }
+    .ajustes h3 { margin:0 0 10px; font-size:.8rem; letter-spacing:1.5px; text-transform:uppercase; }
+    .acciones { display:flex; gap:10px; flex-wrap:wrap; }
+    .acciones button {
+      font:inherit; font-weight:800; font-size:.88rem; padding:9px 14px; cursor:pointer;
+      background:#fff; border:var(--borde); border-radius:99px; box-shadow:3px 3px 0 var(--negro);
+    }
+    .acciones button:active { transform:translate(3px,3px); box-shadow:none; }
+    footer { text-align:center; color:#fff; font-size:.8rem; margin-top:22px; letter-spacing:2px; opacity:.85; }
   </style>
 </head>
 <body>
-  <h1>🎁 Mi Wishlist</h1>
+  <header>
+    <div class="wrap">
+      <svg class="mascota" viewBox="0 0 100 100" aria-hidden="true">
+        <!-- moño -->
+        <path d="M50 30 C35 8 15 18 28 32 Z M50 30 C65 8 85 18 72 32 Z" fill="#ffe14d" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
+        <!-- caja -->
+        <rect x="18" y="30" width="64" height="52" rx="12" fill="#fffaf0" stroke="#111" stroke-width="3.5"/>
+        <rect x="44" y="30" width="12" height="52" fill="#ffb8d4" stroke="#111" stroke-width="3"/>
+        <!-- cara -->
+        <circle cx="34" cy="55" r="3.5" fill="#111"/><circle cx="66" cy="55" r="3.5" fill="#111"/>
+        <path d="M40 66 Q50 76 60 66" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
+        <circle cx="27" cy="64" r="4" fill="#ffb8d4"/><circle cx="73" cy="64" r="4" fill="#ffb8d4"/>
+      </svg>
+      <div class="kicker">Lista de deseos</div>
+      <h1>Mi<br>Wishlist</h1>
+      <span class="sticker" id="saludo"></span>
 
-  <div class="barra" id="tabs">
-    <button data-f="todos" class="activo">Todos</button>
-    <button data-f="casa">🏠 Casa</button>
-    <button data-f="novia">💕 Novia</button>
-    <button data-f="yo">🙋 Yo</button>
-  </div>
+      <div class="resumen">
+        <div class="stat"><small>Pendientes</small><b id="nPend">0</b></div>
+        <div class="stat"><small>Por gastar</small><b id="total">S/ 0</b></div>
+      </div>
+    </div>
+  </header>
 
-  <div class="barra">
-    <select id="orden">
-      <option value="fecha">Ordenar: fecha más próxima</option>
-      <option value="prioridad">Ordenar: prioridad</option>
-      <option value="reciente">Ordenar: más recientes</option>
-    </select>
-  </div>
+  <main class="wrap">
+    <div class="chips" id="tabs">
+      <button class="chip activo" data-f="todos">✨ Todos</button>
+      <button class="chip" data-f="casa">🏠 Casa</button>
+      <button class="chip" data-f="novia">💕 Novia</button>
+      <button class="chip" data-f="yo">🙋 Yo</button>
+    </div>
 
-  <form id="form">
-    <input id="nombre" placeholder="¿Qué quieres comprar?" required maxlength="100">
-    <div class="fila">
-      <select id="categoria">
-        <option value="casa">🏠 Casa</option>
-        <option value="novia">💕 Regalo novia</option>
-        <option value="yo">🙋 Para mí</option>
-      </select>
-      <select id="prioridad">
-        <option value="2">Prioridad media</option>
-        <option value="3">Prioridad alta</option>
-        <option value="1">Prioridad baja</option>
+    <div class="orden">
+      <select id="orden" aria-label="Ordenar">
+        <option value="fecha">📅 Fecha más próxima</option>
+        <option value="prioridad">⭐ Prioridad</option>
+        <option value="reciente">🕒 Más recientes</option>
       </select>
     </div>
-    <div class="fila">
-      <input id="precio" type="number" min="0" step="0.01" placeholder="Precio (S/)">
-      <input id="fecha" type="date" title="Fecha límite / recordatorio">
-    </div>
-    <input id="link" type="url" placeholder="Enlace de la tienda (opcional)">
-    <textarea id="nota" rows="2" placeholder="Notas: talla, color, tienda..."></textarea>
-    <input id="foto" type="file" accept="image/*">
-    <button class="primario" type="submit">➕ Agregar</button>
-  </form>
 
-  <div id="lista"></div>
-  <div class="total" id="total"></div>
+    <div id="lista"></div>
 
-  <div class="secundarios">
-    <button id="btnNotif">🔔 Activar avisos</button>
-    <button id="btnExport">⬇️ Exportar</button>
-    <button id="btnImport">⬆️ Importar</button>
-    <input id="fileImport" type="file" accept="application/json" hidden>
-  </div>
+    <section class="ajustes">
+      <h3>Herramientas</h3>
+      <div class="acciones">
+        <button id="btnNotif">🔔 Activar avisos</button>
+        <button id="btnExport">⬇️ Exportar</button>
+        <button id="btnImport">⬆️ Importar</button>
+        <input id="fileImport" type="file" accept="application/json" hidden>
+      </div>
+    </section>
+    <footer>★ HECHO CON CARIÑO ★</footer>
+  </main>
+
+  <button class="fab" id="btnNuevo" aria-label="Agregar item">+</button>
+
+  <dialog id="dlg">
+    <form id="form" method="dialog">
+      <h2>Nuevo item <button type="button" id="btnCerrar" aria-label="Cerrar">✕</button></h2>
+      <input id="nombre" placeholder="¿Qué quieres comprar?" required maxlength="100">
+      <div class="fila">
+        <select id="categoria">
+          <option value="casa">🏠 Casa</option>
+          <option value="novia">💕 Regalo novia</option>
+          <option value="yo">🙋 Para mí</option>
+        </select>
+        <select id="prioridad">
+          <option value="2">Prioridad media</option>
+          <option value="3">Prioridad alta</option>
+          <option value="1">Prioridad baja</option>
+        </select>
+      </div>
+      <div class="fila">
+        <input id="precio" type="number" min="0" step="0.01" placeholder="Precio (S/)">
+        <input id="fecha" type="date" title="Fecha límite / recordatorio">
+      </div>
+      <input id="link" type="url" placeholder="Enlace de la tienda (opcional)">
+      <textarea id="nota" rows="2" placeholder="Notas: talla, color, tienda..."></textarea>
+      <input id="foto" type="file" accept="image/*">
+      <button class="primario" type="submit">Guardar ✨</button>
+    </form>
+  </dialog>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -103,6 +272,7 @@ const guardar = () => {
   catch { alert('Almacenamiento lleno. Exporta tus datos o borra fotos.'); }
 };
 
+/* ---------- Fechas ---------- */
 function diasRestantes(f) {
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   return Math.round((new Date(f + 'T00:00:00') - hoy) / 864e5);
@@ -119,6 +289,7 @@ function linkSeguro(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
 }
 
+/* ---------- Render ---------- */
 function visibles() {
   const l = items.filter(i => filtro === 'todos' || i.categoria === filtro);
   const o = $('#orden').value;
@@ -130,33 +301,44 @@ function visibles() {
   });
 }
 
+function saludo() {
+  const h = new Date().getHours();
+  return h < 12 ? '☀️ ¡Buenos días!' : h < 19 ? '🌤️ ¡Buenas tardes!' : '🌙 ¡Buenas noches!';
+}
+
 function render() {
-  document.querySelectorAll('#tabs button').forEach(b =>
+  $('#saludo').textContent = saludo();
+  document.querySelectorAll('#tabs .chip').forEach(b =>
     b.classList.toggle('activo', b.dataset.f === filtro));
+
   const l = visibles();
   $('#lista').innerHTML = l.length ? l.map(i => {
     const url = linkSeguro(i.link);
     return `
-    <div class="item ${i.comprado ? 'comprado' : ''}" data-id="${i.id}">
-      <input type="checkbox" data-a="toggle" ${i.comprado ? 'checked' : ''}>
+    <div class="item ${i.comprado ? 'comprado' : ''}" data-id="${i.id}" data-cat="${esc(i.categoria)}">
+      <input type="checkbox" data-a="toggle" ${i.comprado ? 'checked' : ''} aria-label="Marcar comprado">
       ${i.foto ? `<img src="${esc(i.foto)}" alt="">` : ''}
       <div class="info">
-        <b>${esc(i.nombre)}</b><br>
-        <span class="tag">${CAT[i.categoria] || ''}</span>
-        ${i.prioridad == 3 ? '<span class="tag alta">⭐ Alta</span>' : ''}
-        ${i.fecha ? etiquetaFecha(i.fecha) : ''}
-        ${i.precio ? `<span class="meta">S/ ${Number(i.precio).toFixed(2)}</span>` : ''}
+        <div class="nombre">${esc(i.nombre)}</div>
+        <div class="linea">
+          <span class="tag cat">${CAT[i.categoria] || ''}</span>
+          ${i.prioridad == 3 ? '<span class="tag alta">⭐ Alta</span>' : ''}
+          ${i.fecha ? etiquetaFecha(i.fecha) : ''}
+          ${i.precio ? `<span class="precio">S/ ${Number(i.precio).toFixed(2)}</span>` : ''}
+        </div>
         ${i.nota ? `<div class="meta">${esc(i.nota)}</div>` : ''}
-        ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">🔗 Ver tienda</a>` : ''}
+        ${url ? `<div class="meta"><a href="${esc(url)}" target="_blank" rel="noopener">🔗 Ver tienda</a></div>` : ''}
       </div>
-      <button data-a="borrar" aria-label="Borrar">🗑️</button>
+      <button class="borrar" data-a="borrar" aria-label="Borrar">🗑️</button>
     </div>`;
-  }).join('') : '<div class="vacio">Nada por aquí todavía ✨</div>';
+  }).join('') : '<div class="vacio"><span>🫐</span>Nada por aquí todavía.<br>Toca + para agregar algo.</div>';
 
-  const total = l.filter(i => !i.comprado).reduce((s, i) => s + (Number(i.precio) || 0), 0);
-  $('#total').textContent = `Pendiente: S/ ${total.toFixed(2)}`;
+  const pend = l.filter(i => !i.comprado);
+  $('#nPend').textContent = pend.length;
+  $('#total').textContent = 'S/ ' + pend.reduce((s, i) => s + (Number(i.precio) || 0), 0).toFixed(2);
 }
 
+/* ---------- Eventos ---------- */
 $('#tabs').addEventListener('click', e => {
   const f = e.target.dataset.f; if (!f) return;
   filtro = f; render();
@@ -170,6 +352,14 @@ $('#lista').addEventListener('click', e => {
   if (a === 'borrar') { if (!confirm('¿Borrar este item?')) return; items = items.filter(i => i.id !== id); }
   guardar(); render();
 });
+
+const dlg = $('#dlg');
+$('#btnNuevo').onclick = () => {
+  if (filtro !== 'todos') $('#categoria').value = filtro;
+  dlg.showModal(); $('#nombre').focus();
+};
+$('#btnCerrar').onclick = () => dlg.close();
+dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
 function reducirImagen(file, max = 400) {
   return new Promise(res => {
@@ -203,10 +393,10 @@ $('#form').addEventListener('submit', async e => {
     comprado: false,
     avisado: ''
   });
-  guardar(); e.target.reset(); render(); revisarRecordatorios();
+  guardar(); e.target.reset(); dlg.close(); render(); revisarRecordatorios();
 });
 
-/* Exportar / Importar */
+/* ---------- Exportar / Importar ---------- */
 $('#btnExport').onclick = () => {
   const blob = new Blob([JSON.stringify(items)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -226,7 +416,7 @@ $('#fileImport').onchange = async e => {
   e.target.value = '';
 };
 
-/* Avisos */
+/* ---------- Avisos ---------- */
 $('#btnNotif').onclick = async () => {
   if (!('Notification' in window)) return alert('Tu navegador no soporta notificaciones.');
   const p = await Notification.requestPermission();
@@ -253,7 +443,7 @@ function revisarRecordatorios() {
   if (cambio) guardar();
 }
 
-/* Service Worker */
+/* ---------- Service Worker ---------- */
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('./sw.js').then(r => { swReg = r; revisarRecordatorios(); });
 }
