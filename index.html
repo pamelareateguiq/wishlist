@@ -10,7 +10,7 @@
   <title>Mi Wishlist</title>
   <style>
     :root {
-      --azul:#2f4fe6; --azul-claro:#c9d6ff; --negro:#111; --blanco:#fff;
+      --azul:#2f4fe6; --negro:#111; --blanco:#fff;
       --amarillo:#ffe14d; --rosa:#ffb8d4; --crema:#fffaf0; --gris:#5b6075;
       --c-casa:#b9ccff; --c-novia:#ffb8d4; --c-yo:#ffe14d;
       --borde:2.5px solid var(--negro);
@@ -25,8 +25,6 @@
       background-size:22px 22px;
     }
     .wrap { max-width:640px; margin:0 auto; padding:0 16px; }
-
-    /* ===== CABECERA ===== */
     header { padding:calc(env(safe-area-inset-top) + 20px) 0 8px; position:relative; }
     .kicker { color:#fff; font-size:.75rem; letter-spacing:3px; text-transform:uppercase; opacity:.9; }
     h1 {
@@ -40,18 +38,11 @@
       font-size:.9rem; transform:rotate(-3deg);
     }
     .mascota { position:absolute; right:0; top:calc(env(safe-area-inset-top) + 10px); width:96px; transform:rotate(6deg); }
-
-    /* ===== RESUMEN ===== */
     .resumen { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:20px; }
-    .stat {
-      background:var(--crema); border:var(--borde); border-radius:22px;
-      box-shadow:var(--sombra); padding:12px 16px;
-    }
+    .stat { background:var(--crema); border:var(--borde); border-radius:22px; box-shadow:var(--sombra); padding:12px 16px; }
     .stat:nth-child(2) { background:var(--rosa); }
     .stat small { font-size:.72rem; text-transform:uppercase; letter-spacing:1px; }
     .stat b { display:block; font-size:1.65rem; font-weight:900; margin-top:2px; }
-
-    /* ===== CHIPS ===== */
     .chips { display:flex; gap:10px; overflow-x:auto; padding:22px 4px 10px; scrollbar-width:none; }
     .chips::-webkit-scrollbar { display:none; }
     .chip {
@@ -61,15 +52,12 @@
     }
     .chip:active { transform:translate(3px,3px); box-shadow:0 0 0 var(--negro); }
     .chip.activo { background:var(--negro); color:var(--amarillo); }
-
     .orden { display:flex; justify-content:flex-end; margin:4px 0 12px; }
     .orden select {
       font:inherit; font-weight:800; font-size:.85rem; color:var(--negro);
       background:var(--blanco); border:var(--borde); border-radius:99px; padding:6px 12px;
       box-shadow:3px 3px 0 var(--negro);
     }
-
-    /* ===== TARJETAS ===== */
     .item {
       display:flex; gap:12px; align-items:flex-start;
       background:var(--crema); border:var(--borde); border-radius:24px;
@@ -80,7 +68,6 @@
     .item[data-cat="casa"]  { --col:var(--c-casa); }
     .item[data-cat="novia"] { --col:var(--c-novia); }
     .item[data-cat="yo"]    { --col:var(--c-yo); }
-
     .item input[type=checkbox] {
       appearance:none; -webkit-appearance:none; flex:none; cursor:pointer; position:relative;
       width:28px; height:28px; border-radius:10px; border:var(--borde); background:#fff; margin-top:2px;
@@ -99,29 +86,18 @@
     .meta { font-size:.85rem; color:var(--gris); margin-top:6px; font-weight:600; }
     .info a { color:var(--azul); font-weight:800; font-size:.88rem; }
     .precio { font-weight:900; font-size:1rem; }
-
-    .tag {
-      font-size:.72rem; font-weight:800; padding:3px 10px; border:2px solid var(--negro);
-      border-radius:99px; background:#fff;
-    }
+    .tag { font-size:.72rem; font-weight:800; padding:3px 10px; border:2px solid var(--negro); border-radius:99px; background:#fff; }
     .tag.cat { background:var(--col); }
     .tag.hoy { background:#ff6b6b; color:#fff; }
     .tag.pronto { background:var(--amarillo); }
     .tag.alta { background:var(--negro); color:var(--amarillo); }
-
     .borrar {
       background:#fff; border:2px solid var(--negro); border-radius:12px; width:36px; height:36px;
       cursor:pointer; font-size:1rem; flex:none; box-shadow:2px 2px 0 var(--negro);
     }
     .borrar:active { transform:translate(2px,2px); box-shadow:none; }
-
-    .vacio {
-      text-align:center; background:var(--crema); border:var(--borde); border-radius:24px;
-      box-shadow:var(--sombra); padding:36px 20px; font-weight:800;
-    }
+    .vacio { text-align:center; background:var(--crema); border:var(--borde); border-radius:24px; box-shadow:var(--sombra); padding:36px 20px; font-weight:800; }
     .vacio span { font-size:3rem; display:block; margin-bottom:6px; }
-
-    /* ===== FAB ===== */
     .fab {
       position:fixed; right:20px; bottom:calc(env(safe-area-inset-bottom) + 20px); z-index:5;
       width:68px; height:68px; border-radius:50%; background:var(--amarillo);
@@ -129,8 +105,6 @@
       font-size:2.2rem; font-weight:900; line-height:1; cursor:pointer; color:var(--negro);
     }
     .fab:active { transform:translate(5px,5px); box-shadow:none; }
-
-    /* ===== HOJA ===== */
     dialog {
       margin:auto auto 0; width:100%; max-width:640px; padding:0; max-height:92vh;
       background:var(--crema); color:var(--negro);
@@ -139,7 +113,6 @@
     dialog::backdrop { background:rgba(10,20,90,.6); }
     dialog[open] { animation:sube .22s ease-out; }
     @keyframes sube { from { transform:translateY(40px); opacity:0; } }
-
     form { display:grid; gap:10px; padding:20px 18px calc(env(safe-area-inset-bottom) + 20px); }
     form h2 { margin:0 0 4px; font-size:1.4rem; font-weight:900; display:flex; justify-content:space-between; align-items:center; }
     form h2 button {
@@ -157,12 +130,7 @@
       background:var(--azul); color:#fff; border:var(--borde); border-radius:18px; box-shadow:var(--sombra);
     }
     .primario:active { transform:translate(4px,4px); box-shadow:none; }
-
-    /* ===== AJUSTES ===== */
-    .ajustes {
-      margin-top:26px; background:var(--crema); border:var(--borde); border-radius:24px;
-      box-shadow:var(--sombra); padding:16px;
-    }
+    .ajustes { margin-top:26px; background:var(--crema); border:var(--borde); border-radius:24px; box-shadow:var(--sombra); padding:16px; }
     .ajustes h3 { margin:0 0 10px; font-size:.8rem; letter-spacing:1.5px; text-transform:uppercase; }
     .acciones { display:flex; gap:10px; flex-wrap:wrap; }
     .acciones button {
@@ -177,12 +145,9 @@
   <header>
     <div class="wrap">
       <svg class="mascota" viewBox="0 0 100 100" aria-hidden="true">
-        <!-- moño -->
         <path d="M50 30 C35 8 15 18 28 32 Z M50 30 C65 8 85 18 72 32 Z" fill="#ffe14d" stroke="#111" stroke-width="3" stroke-linejoin="round"/>
-        <!-- caja -->
         <rect x="18" y="30" width="64" height="52" rx="12" fill="#fffaf0" stroke="#111" stroke-width="3.5"/>
         <rect x="44" y="30" width="12" height="52" fill="#ffb8d4" stroke="#111" stroke-width="3"/>
-        <!-- cara -->
         <circle cx="34" cy="55" r="3.5" fill="#111"/><circle cx="66" cy="55" r="3.5" fill="#111"/>
         <path d="M40 66 Q50 76 60 66" fill="none" stroke="#111" stroke-width="3.5" stroke-linecap="round"/>
         <circle cx="27" cy="64" r="4" fill="#ffb8d4"/><circle cx="73" cy="64" r="4" fill="#ffb8d4"/>
@@ -190,7 +155,6 @@
       <div class="kicker">Lista de deseos</div>
       <h1>Mi<br>Wishlist</h1>
       <span class="sticker" id="saludo"></span>
-
       <div class="resumen">
         <div class="stat"><small>Pendientes</small><b id="nPend">0</b></div>
         <div class="stat"><small>Por gastar</small><b id="total">S/ 0</b></div>
@@ -222,7 +186,9 @@
         <button id="btnNotif">🔔 Activar avisos</button>
         <button id="btnExport">⬇️ Exportar</button>
         <button id="btnImport">⬆️ Importar</button>
+        <button id="btnCsv">📥 Importar CSV (Notion)</button>
         <input id="fileImport" type="file" accept="application/json" hidden>
+        <input id="fileCsv" type="file" accept=".csv,text/csv" hidden>
       </div>
     </section>
     <footer>★ HECHO CON CARIÑO ★</footer>
@@ -272,7 +238,6 @@ const guardar = () => {
   catch { alert('Almacenamiento lleno. Exporta tus datos o borra fotos.'); }
 };
 
-/* ---------- Fechas ---------- */
 function diasRestantes(f) {
   const hoy = new Date(); hoy.setHours(0,0,0,0);
   return Math.round((new Date(f + 'T00:00:00') - hoy) / 864e5);
@@ -289,7 +254,6 @@ function linkSeguro(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; }
 }
 
-/* ---------- Render ---------- */
 function visibles() {
   const l = items.filter(i => filtro === 'todos' || i.categoria === filtro);
   const o = $('#orden').value;
@@ -338,7 +302,6 @@ function render() {
   $('#total').textContent = 'S/ ' + pend.reduce((s, i) => s + (Number(i.precio) || 0), 0).toFixed(2);
 }
 
-/* ---------- Eventos ---------- */
 $('#tabs').addEventListener('click', e => {
   const f = e.target.dataset.f; if (!f) return;
   filtro = f; render();
@@ -396,7 +359,7 @@ $('#form').addEventListener('submit', async e => {
   guardar(); e.target.reset(); dlg.close(); render(); revisarRecordatorios();
 });
 
-/* ---------- Exportar / Importar ---------- */
+/* ---------- Exportar / Importar JSON ---------- */
 $('#btnExport').onclick = () => {
   const blob = new Blob([JSON.stringify(items)], { type: 'application/json' });
   const a = document.createElement('a');
@@ -416,19 +379,89 @@ $('#fileImport').onchange = async e => {
   e.target.value = '';
 };
 
+/* ---------- Importar CSV de Notion ---------- */
+function parseCSV(t) {
+  const filas = []; let f = [], c = '', q = false;
+  t = t.replace(/^\uFEFF/, '');
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) {
+      if (ch === '"' && t[i + 1] === '"') { c += '"'; i++; }
+      else if (ch === '"') q = false;
+      else c += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { f.push(c); c = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && t[i + 1] === '\n') i++;
+      f.push(c); c = ''; filas.push(f); f = [];
+    } else c += ch;
+  }
+  if (c || f.length) { f.push(c); filas.push(f); }
+  return filas.filter(r => r.some(x => x.trim()));
+}
+const col = (head, ...nombres) =>
+  head.findIndex(h => nombres.some(n => h.toLowerCase().includes(n)));
+function categoriaDe(txt) {
+  const t = (txt || '').toLowerCase();
+  if (/novia|regalo|pareja|ella/.test(t)) return 'novia';
+  if (/casa|hogar|cocina|s[uú]per/.test(t)) return 'casa';
+  return 'yo';
+}
+function fechaISO(txt) {
+  if (!txt) return '';
+  const d = new Date(txt);
+  return isNaN(d) ? '' : d.toISOString().slice(0, 10);
+}
+$('#btnCsv').onclick = () => $('#fileCsv').click();
+$('#fileCsv').onchange = async e => {
+  try {
+    const filas = parseCSV(await e.target.files[0].text());
+    const head = filas.shift();
+    const iN = col(head, 'name', 'nombre', 'título', 'titulo', 'producto');
+    const iC = col(head, 'categor', 'tipo', 'tag', 'etiqueta', 'lista');
+    const iP = col(head, 'precio', 'price', 'costo', 'cost');
+    const iL = col(head, 'link', 'url', 'enlace');
+    const iF = col(head, 'fecha', 'date');
+    const iNo = col(head, 'nota', 'note', 'descrip');
+    const iE = col(head, 'estado', 'status', 'comprado', 'done');
+    if (iN < 0) throw new Error('No encontré la columna del nombre');
+    const get = (r, i) => (i >= 0 ? (r[i] || '') : '');
+
+    let n = 0; const base = Date.now();
+    filas.forEach((r, k) => {
+      const nombre = get(r, iN).trim();
+      if (!nombre) return;
+      items.push({
+        id: base + k,
+        nombre,
+        categoria: categoriaDe(get(r, iC)),
+        prioridad: 2,
+        precio: get(r, iP).replace(/[^\d.]/g, ''),
+        fecha: fechaISO(get(r, iF)),
+        link: get(r, iL).trim(),
+        nota: get(r, iNo).trim(),
+        foto: '',
+        comprado: /comprad|done|yes|s[ií]|listo|true/i.test(get(r, iE)),
+        avisado: ''
+      }); n++;
+    });
+    guardar(); render();
+    alert(`Se importaron ${n} items. Revisa las categorías.`);
+  } catch (err) { alert('No se pudo importar: ' + err.message); }
+  e.target.value = '';
+};
+
 /* ---------- Avisos ---------- */
 $('#btnNotif').onclick = async () => {
   if (!('Notification' in window)) return alert('Tu navegador no soporta notificaciones.');
   const p = await Notification.requestPermission();
   if (p === 'granted') { alert('¡Avisos activados! 🔔'); revisarRecordatorios(); }
 };
-
 function avisar(titulo, cuerpo) {
   if (Notification.permission !== 'granted') return;
   if (swReg) swReg.showNotification(titulo, { body: cuerpo, icon: './icon-192.png', badge: './icon-192.png' });
   else new Notification(titulo, { body: cuerpo });
 }
-
 function revisarRecordatorios() {
   if (!('Notification' in window)) return;
   const hoy = new Date().toISOString().slice(0,10);
