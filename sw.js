@@ -1,4 +1,4 @@
-const CACHE = 'wishlist-v7';
+const CACHE = 'wishlist-v9';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
